@@ -17,15 +17,19 @@ concurrency:
 
 jobs:
   deploy:
+    runs-on: ubuntu-latest
+
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
 
-    runs-on: ubuntu-latest
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Extract Noor Islam ZIP
+        run: |
+          unzip -q Noor_Islam_GitHub_Ready.zip -d extracted
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
@@ -33,7 +37,7 @@ jobs:
       - name: Upload website files
         uses: actions/upload-pages-artifact@v3
         with:
-          path: .
+          path: extracted/Noor_Islam_GitHub_Ready
 
       - name: Deploy to GitHub Pages
         id: deployment
