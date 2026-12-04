@@ -1,4 +1,5 @@
-name: Deploy Noor Islam to GitHub Pages
+
+name: Build Noor Islam APK
 
 on:
   push:
@@ -8,37 +9,67 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
-
-concurrency:
-  group: pages
-  cancel-in-progress: true
 
 jobs:
-  deploy:
+  build-apk:
     runs-on: ubuntu-latest
-
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Extract Noor Islam ZIP
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Extract app ZIP
         run: |
           unzip -q Noor_Islam_GitHub_Ready.zip -d extracted
 
-      - name: Setup Pages
-        uses: actions/configure-pages@v5
+      - name: Prepare Android project
+        run: |
+          APP_DIR="extracted/Noor_Islam_GitHub_Ready"
+          mkdir -p www
 
-      - name: Upload website files
-        uses: actions/upload-pages-artifact@v3
+          cp "$APP_DIR/index.html" www/
+          cp "$APP_DIR/app.js" www/
+          cp "$APP_DIR/styles.css" www/
+
+          for item in assets data manifest.webmanifest sw.js; do
+            if [ -e "$APP_DIR/$item" ]; then
+              cp -R "$APP_DIR/$item" www/
+            fi
+          done
+
+          npm init -y
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+
+          cat > capacitor.config.json <<'EOF'
+          {
+            "appId": "com.riyazulhossain.noorislam",
+            "appName": "Noor Islam",
+            "webDir": "www"
+          }
+          EOF
+
+          npx cap add android
+          npx cap sync android
+
+      - name: Build APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
         with:
-          path: extracted/Noor_Islam_GitHub_Ready
-
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+          name: Noor-Islam-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
